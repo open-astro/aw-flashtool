@@ -167,8 +167,12 @@ method=disabled
 EOF
 chmod 600 /etc/NetworkManager/system-connections/OpenAstro-AP.nmconnection
 
-# Derive SSID from wlan0 MAC (matches the OpenAstro-XXXX scheme used on the
-# other OpenAstro boards).
+# Derive SSID and hostname from wlan0 MAC (matches the OpenAstro-XXXX scheme
+# used on the other OpenAstro boards). The hostname gets the same 4 hex in
+# lowercase (openastro-915d) so two boards on one home LAN don't fight over
+# the same DHCP/mDNS name, and AlpacaBridge stamps the same 4 hex on its
+# DeviceName/UniqueID ("915D: ..." in NINA). Only the image-default hostname
+# is suffixed; a custom OPENASTRO_HOSTNAME is left alone.
 cat > /usr/local/sbin/openastro-ap-ssid.sh <<'EOF'
 #!/bin/bash
 set -e
@@ -178,6 +182,11 @@ for _ in $(seq 1 30); do [ -r "/sys/class/net/$IFACE/address" ] && break; sleep 
 [ -r "/sys/class/net/$IFACE/address" ] || exit 0
 mac=$(tr -d ':' < "/sys/class/net/$IFACE/address" | tr 'a-f' 'A-F')
 want="${AP_SSID_PREFIX}-${mac: -4}"
+if [ "$(hostnamectl --static 2>/dev/null || cat /etc/hostname)" = "openastro" ]; then
+    host="openastro-$(echo "${mac: -4}" | tr 'A-F' 'a-f')"
+    hostnamectl set-hostname "$host"
+    sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t${host}/" /etc/hosts
+fi
 cur=$(nmcli -g 802-11-wireless.ssid connection show OpenAstro-AP 2>/dev/null) || exit 0
 [ "$cur" = "$want" ] && exit 0
 nmcli connection modify OpenAstro-AP 802-11-wireless.ssid "$want"
@@ -191,7 +200,7 @@ chmod +x /usr/local/sbin/openastro-ap-ssid.sh
 
 cat > /etc/systemd/system/openastro-ap-ssid.service <<EOF
 [Unit]
-Description=OpenAstro AP: SSID-from-MAC for the NM hotspot profile
+Description=OpenAstro AP: SSID and hostname from MAC for the NM hotspot profile
 After=NetworkManager.service
 Wants=NetworkManager.service
 

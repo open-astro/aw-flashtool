@@ -58,14 +58,17 @@ The iMate now boots OpenAstro from its internal eMMC. The SD card is no longer n
 
 | Setting | Value |
 |---------|-------|
-| Hostname | `openastro` |
+| Hostname | `openastro-xxxx` (xxxx = last 4 hex of the WiFi MAC, lowercase) |
 | Login | `astro` / `astro` - **change immediately:** `passwd` |
 | WiFi AP | `OpenAstro-XXXX` (5 GHz, XXXX = last 4 hex of the WiFi MAC), password `12345678` |
 | AP address | `172.24.1.1` (DHCP for clients) |
 | Ethernet | DHCP |
 | Status LED | Solid red = on |
 
-Reach it over ethernet (`ssh astro@<ip>`) or by joining the `OpenAstro-…` WiFi.
+Reach it over ethernet (`ssh astro@openastro-xxxx.local` or `ssh astro@<ip>`)
+or by joining the `OpenAstro-XXXX` WiFi. SSID, hostname and the `XXXX:` device
+names AlpacaBridge shows in NINA all share the same 4 characters, so two boards
+on one network are always distinguishable.
 
 ### Connect to your own network instead (optional)
 
